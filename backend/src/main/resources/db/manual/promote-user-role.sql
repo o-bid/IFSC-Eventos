@@ -1,0 +1,4 @@
+-- EXECUÇÃO MANUAL POR ADMINISTRADOR DO BANCO.
+-- Substitua o e-mail e o papel por valores autorizados. Nunca exponha este arquivo como endpoint.
+-- Papéis permitidos: STUDENT, PROFESSOR, ORGANIZER, ADMIN
+-- UPDATE app_users SET role = 'ADMIN' WHERE email = 'admin@instituicao.edu.br';
