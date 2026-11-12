@@ -42,7 +42,11 @@ Abra http://localhost:4200. A interface consome a API em `http://localhost:8080/
 
 ## Aplicativo Android Kotlin
 
+
+Abra a pasta `android` no Android Studio (JDK 17/21 e Android SDK instalados), sincronize o Gradle e execute o app em emulador. O endereço padrão é `http://10.0.2.2:8080/api` para o emulador Android. Em aparelho físico, informe o IP local do computador na configuração Gradle `IFSC_API_BASE_URL`, por exemplo `-PIFSC_API_BASE_URL=http://192.168.0.10:8080/api`. O celular e o computador devem estar na mesma rede e a porta 8080 deve estar acessível.
+ 
 Abra a pasta `android` no Android Studio (JDK 17/21 e Android SDK instalados), sincronize o Gradle e execute o app em emulador. O app usa `http://10.0.2.2:8080/api` para acessar a API a partir do emulador Android. Em aparelho físico, altere `BASE_URL` em `ApiClient.kt` para o IP local do computador e permita acesso na rede.
+
 
 ## Testes
 
@@ -92,10 +96,26 @@ Para abrir: importe a pasta `android` no Android Studio e aguarde a sincronizaç
 ## Melhorias implementadas
 
 - **Ciclo de vida/publicação:** a API valida datas de início e término, capacidade e impede publicar atividades já encerradas. A inscrição verifica publicação, vagas e duplicidade.
+
+- **QR Code no Android:** a ação “Ler QR Code / Check-in” agora apresenta login por e-mail e senha usando `POST /api/auth/login`; somente perfis `ADMIN` e `ORGANIZER` podem abrir o scanner. O token JWT é armazenado criptografado com AndroidX Security/Android Keystore, reutilizado entre sessões e apagado se o servidor responder 401/403. O check-in continua validado pelo backend em `POST /api/check-in/{token}`.
+
 - **QR Code no Android:** ação “Ler QR Code / Check-in” usa a câmera e envia o token ao endpoint protegido `POST /api/check-in/{token}`. É necessário informar um JWT de usuário com perfil `ADMIN` ou `ORGANIZER`.
+
 - **Validação pública de certificados:** `GET /api/public/certificates/{codigo}` retorna validade, titular, atividade, carga horária e motivo. O código corresponde ao ID da inscrição/certificado; só é válido após check-in confirmado.
 - **Dashboard e exportação:** `GET /api/admin/dashboard` fornece indicadores reais; `GET /api/admin/dashboard/export.csv` exporta inscrições, presença e elegibilidade de certificado em CSV compatível com Excel. Na interface administrativa, use “Indicadores reais” e “Exportar CSV / Excel”.
 - **Notificações e lembretes:** `GET /api/notifications` lista notificações do estudante autenticado e `PATCH /api/notifications/{id}/read` marca como lida. Uma tarefa agendada verifica de hora em hora inscrições em eventos que começam em aproximadamente 24 horas e cria lembretes no app.
+
+
+### Configurar acesso do organizador no Android
+
+1. Inicie o backend e confirme que `/actuator/health` está saudável.
+2. Entre no aplicativo e toque em “Ler QR Code / Check-in”.
+3. Informe e-mail e senha de uma conta com perfil `ADMIN` ou `ORGANIZER`.
+4. O backend devolve o JWT; o aplicativo verifica o perfil antes de permitir o scanner.
+5. Para sair, abra novamente a área de check-in e use “Sair da conta”.
+
+Novos usuários registrados recebem o perfil `STUDENT`. Para promover uma conta autorizada em ambiente local, execute manualmente a instrução em `backend/src/main/resources/db/manual/promote-user-role.sql`, substituindo o e-mail pelo usuário correto. Nunca exponha essa operação por uma rota pública. A senha não é armazenada no aplicativo.
+
 
 ### Configurar token no painel web
 
@@ -105,7 +125,11 @@ Depois de obter um JWT pela API de autenticação, defina-o no armazenamento do 
 localStorage.setItem('ifsc_jwt', 'COLE_SEU_JWT_AQUI');
 ```
 
+
+Remova-o ao terminar a sessão com `localStorage.removeItem('ifsc_jwt')`. Não compartilhe o token. No Android, utilize o login de organizador descrito acima; não é necessário copiar ou colar o JWT manualmente.
+
 Remova-o ao terminar a sessão com `localStorage.removeItem('ifsc_jwt')`. Não compartilhe o token. Para o Android, informe o JWT de organizador quando tocar em “Ler QR Code / Check-in”.
+
 
 ### Rotas novas
 
@@ -116,3 +140,15 @@ Remova-o ao terminar a sessão com `localStorage.removeItem('ifsc_jwt')`. Não c
 - `PATCH /api/notifications/{id}/read` — marcar notificação como lida.
 
 > Observação: o lembrete é uma notificação interna persistida no backend, exibida ao consultar `/api/notifications`; envio push para Android (Firebase Cloud Messaging) não está configurado neste pacote. A compilação automatizada não pôde ser executada neste ambiente porque Maven/Gradle/Node não estão instalados.
+
+
+
+## Melhorias Angular para professores e profissionais de TI
+
+- O painel permite alternar entre as visualizações Gestão, Professor e Profissional de TI para adaptar os textos e atalhos da página.
+- A visão Professor destaca cursos, capacitações, palestras, ensino, pesquisa e extensão.
+- A visão Profissional de TI destaca conteúdos sobre desenvolvimento, software, infraestrutura, redes, dados, segurança da informação e cibersegurança. O filtro por TI pesquisa palavras-chave nos títulos, descrições e locais cadastrados.
+- Foram adicionados atalhos de navegação, filtros rápidos, limpeza de filtros e layout responsivo para telas menores.
+- A listagem não apresenta mais conteúdos de exemplo silenciosamente quando a API falha; agora o erro é mostrado pela interface para evitar confundir dados fictícios com dados reais.
+
+**Importante:** a alternância de visualização serve para personalizar a interface, não concede nem valida permissões. O backend deve continuar sendo a autoridade para autenticação e autorização. A listagem administrativa exige token válido em `localStorage` sob a chave `ifsc_jwt`; integre o login real antes de disponibilizar a administração em produção.
